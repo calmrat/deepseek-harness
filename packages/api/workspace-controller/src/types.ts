@@ -108,6 +108,25 @@ export interface WorkspaceCreateRequest {
   readonly acceptInstallationDirectory?: boolean
 }
 
+/** Empty request for the complete Workspace projection. */
+export interface WorkspaceListRequest {
+}
+
+/** Complete Workspace projection, the same baseline a follow generation opens with. */
+export type WorkspaceListValue = WorkspaceBaseline
+
+/** Move one Session into another Workspace. */
+export interface WorkspaceMoveSessionRequest {
+  readonly sessionId: SessionId
+  /** Workspace that receives the Session. */
+  readonly workspaceId: WorkspaceId
+}
+
+/** The receiving Workspace after one Session move. */
+export interface WorkspaceMoveSessionValue {
+  readonly workspace: WorkspaceView
+}
+
 /** Created or previously registered Workspace. */
 export interface WorkspaceCreateValue {
   readonly workspace: WorkspaceView

@@ -41,7 +41,7 @@ import type {
   SessionAttachmentValue,
   SessionCancelRequest,
   SessionCancelValue,
-  SessionCreateRequest,
+  SessionCreateInternalRequest,
   SessionCreateValue,
   SessionForkRequest,
   SessionForkValue,
@@ -128,21 +128,21 @@ export class SessionCommandController {
    * @param request - optional blank Session to reuse, location, and Agent preset.
    * @returns the created or reused Session identity and its preset when configured.
    */
-  async create(request: SessionCreateRequest): Promise<SessionCreateValue> {
+  async create(request: SessionCreateInternalRequest): Promise<SessionCreateValue> {
     if (request.workspaceId !== undefined && request.cwd !== undefined) {
       throw new RemoteError('gateway/bad-request', 'session.create accepts workspaceId or cwd, not both', {})
     }
     let workspace: Workspace | undefined
+    let cwd = request.cwd ?? this.defaultCwd
     if (request.workspaceId !== undefined) {
-      workspace = this.ctx.workspaceRegistry.get(request.workspaceId)
+      workspace = this.ctx.get('workspaceRegistry')?.get(request.workspaceId)
       if (workspace === undefined) {
         throw new RemoteError('workspace/not-found', `workspace "${request.workspaceId}" not found`, {
           workspaceId: request.workspaceId,
         })
       }
+      cwd = this.ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
     }
-    let cwd = request.cwd ?? this.defaultCwd
-    if (workspace !== undefined) cwd = this.ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
     let created: ApiSessionCreated
     try {
       created = await this.agents.createSession({
@@ -626,7 +626,9 @@ export class SessionCommandController {
   }
 
   private async forkWorkspace(source: SessionHeader): Promise<Workspace | undefined> {
-    const workspaces = this.ctx.workspaceRegistry.list()
+    const registry = this.ctx.get('workspaceRegistry')
+    if (registry === undefined) return undefined
+    const workspaces = registry.list()
     const direct = workspaces.find(workspace => workspace.sessionIds.includes(source.id))
     // A subagent or side child that is not attached itself belongs with its creator's Workspace.
     if (direct !== undefined || source.parentSession === undefined) return direct

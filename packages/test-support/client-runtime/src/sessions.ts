@@ -668,7 +668,7 @@ export class TestSessions implements ISessions {
   }
 
   /** Create through the installed test behavior and require a catalogued fixture. */
-  async create(opts?: Parameters<ISessions['create']>[0]): Promise<SessionId> {
+  async create(opts: Parameters<ISessions['create']>[0]): Promise<SessionId> {
     this.calls.push({ method: 'create', args: [opts] })
     if (this.createStub === undefined) {
       throw new Error('test sessions: create is not stubbed — call stubCreate() first')

@@ -58,7 +58,7 @@ export class WorkspaceUnknownSessionError extends /* plain-error: Routed by clas
    * @param sessionId - The unknown session id.
    * @param verb - The registry operation that named the session.
    */
-  constructor(readonly sessionId: SessionId, verb: 'archive' | 'pin' | 'delete') {
+  constructor(readonly sessionId: SessionId, verb: 'archive' | 'pin' | 'delete' | 'move') {
     super(`cannot ${verb} session '${sessionId}': live sessions and session persistence hold no such session`)
     this.name = 'WorkspaceUnknownSessionError'
   }
@@ -189,6 +189,17 @@ export class WorkspaceOrderInvalidError extends Error {
   constructor(readonly workspaceId: WorkspaceId) {
     super(`cannot reorder unknown workspace '${workspaceId}'`)
     this.name = 'WorkspaceOrderInvalidError'
+  }
+}
+
+/** A Workspace operation named an id the registry does not hold. Nothing was written. */
+export class WorkspaceUnknownWorkspaceError extends Error {
+  /**
+   * @param workspaceId - The id that names no Workspace.
+   */
+  constructor(readonly workspaceId: WorkspaceId) {
+    super(`workspace '${workspaceId}' not found`)
+    this.name = 'WorkspaceUnknownWorkspaceError'
   }
 }
 
@@ -533,6 +544,51 @@ export class WorkspaceRegistry extends Service {
    */
   delete(id: WorkspaceId): Promise<boolean> {
     return this.enqueueOperation(() => this.deleteKnown(id))
+  }
+
+  /**
+   * Move one Session into a Workspace. The Session leaves its current
+   * Workspace (when it has one) and is prepended to the target's account; the
+   * Session's directory and history do not change. A Session already in the
+   * target is returned unchanged. If the target refuses the attach after the
+   * Session left its former Workspace, the former membership is restored
+   * before the error is rethrown.
+   * @param sessionId - Session to move.
+   * @param targetId - Workspace to join.
+   * @returns the target Workspace after the move.
+   * @throws {WorkspaceUnknownWorkspaceError} when the target id names no Workspace.
+   */
+  async moveSession(sessionId: SessionId, targetId: WorkspaceId): Promise<Workspace> {
+    return await this.enqueueOperation(async () => {
+      const target = this.entities.get(targetId)
+      if (target === undefined) throw new WorkspaceUnknownWorkspaceError(targetId)
+      const source = this.resolveBySession(sessionId)
+      if (source?.id === targetId) return target
+      if (!this.headers.has(sessionId)) {
+        try {
+          await this.readSessionHeader(sessionId)
+        } catch {
+          throw new WorkspaceUnknownSessionError(sessionId, 'move')
+        }
+      }
+      if (source !== undefined) await source.detachSession(sessionId)
+      try {
+        await target.attachSession(sessionId)
+      } catch (error) {
+        if (source !== undefined) {
+          try {
+            await source.attachSession(sessionId)
+          } catch (restoreError) {
+            throw /* plain-error: two storage failures reported together, like the other rollback failures here */ new AggregateError(
+              [error, restoreError],
+              `session '${sessionId}' could not join workspace '${targetId}' and could not return to workspace '${source.id}'`,
+            )
+          }
+        }
+        throw error
+      }
+      return target
+    })
   }
 
   /**

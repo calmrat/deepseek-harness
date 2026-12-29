@@ -452,11 +452,10 @@ export class ClientSessions implements ISessions {
    * @throws {SessionCreateError} with the requested id.
    */
   async create(opts: {
-    workspaceId?: WorkspaceId
-    cwd?: string
+    workspaceId: WorkspaceId
     sessionId?: SessionId
     agentPreset?: string
-  } = {}): Promise<SessionId> {
+  }): Promise<SessionId> {
     const result = await this.manager.create(opts)
     if (!result.ok) throw new SessionCreateError(result.error, opts.sessionId)
     this.projectList()

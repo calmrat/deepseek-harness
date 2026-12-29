@@ -606,7 +606,7 @@ describe('list lifecycle', () => {
   it('merges create into the list immediately without waiting for a refresh', async ({ mock, remote }) => {
     remote.session.create.mockResolvedValue(ok({ sessionId: S2 }))
     const manager = makeManager(mock, remote)
-    const result = await manager.create()
+    const result = await manager.create({ workspaceId: 'w1' as never })
     expect(result).toMatchObject({ ok: true, value: { sessionId: S2 } })
     expect(manager.getListSnapshot().items.map(i => i.sessionId)).toEqual([S2])
   })
@@ -1192,19 +1192,19 @@ describe('remaining branches', () => {
     expect(session.getSnapshot().running).toBe(true)
   })
 
-  it('create passes cwd and a preallocated id, folds transport throws, and deduplicates the echo', async ({ mock, remote }) => {
+  it('create passes a Workspace and a preallocated id, folds transport throws, and deduplicates the echo', async ({ mock, remote }) => {
     remote.session.create.mockResolvedValue(ok({ sessionId: S1 }))
     const manager = makeManager(mock, remote)
-    await manager.create({ cwd: '/tmp/w', sessionId: S1 })
-    expect(remote.session.create).toHaveBeenCalledExactlyOnceWith({ cwd: '/tmp/w', sessionId: S1 })
-    expect(manager.getListSnapshot().items[0]).toMatchObject({ sessionId: S1, cwd: '/tmp/w' })
-    await manager.create({ cwd: '/tmp/w' }) // same id returned: no duplicate row
+    await manager.create({ workspaceId: 'w1' as never, sessionId: S1 })
+    expect(remote.session.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: 'w1', sessionId: S1 })
+    expect(manager.getListSnapshot().items[0]).toMatchObject({ sessionId: S1, blank: true })
+    await manager.create({ workspaceId: 'w1' as never }) // same id returned: no duplicate row
     expect(manager.getListSnapshot().items).toHaveLength(1)
     remote.session.create.mockRejectedValue(new Error('create wire down'))
-    await expect(manager.create()).rejects.toThrow('create wire down')
+    await expect(manager.create({ workspaceId: 'w1' as never })).rejects.toThrow('create wire down')
     // Business error passes through untouched.
     remote.session.create.mockResolvedValue(err(new RemoteError('gateway/internal', 'no', {})))
-    expect(await manager.create()).toMatchObject({ ok: false })
+    expect(await manager.create({ workspaceId: 'w1' as never })).toMatchObject({ ok: false })
   })
 
   it('create forwards the requested Agent preset and catalogs the identity the Host returns', async ({ mock, remote }) => {
@@ -1222,7 +1222,7 @@ describe('remaining branches', () => {
     const response = Promise.withResolvers<Awaited<ReturnType<typeof remote.session.create>>>()
     remote.session[operation].mockImplementation(() => response.promise)
     const manager = makeManager(mock, remote)
-    const request = operation === 'create' ? manager.create() : manager.fork({ sessionId: S1 })
+    const request = operation === 'create' ? manager.create({ workspaceId: 'w1' as never }) : manager.fork({ sessionId: S1 })
     manager.handleSessionAdded(summary(S2, { running: true }))
     response.resolve(ok({ sessionId: S2 }))
     await request

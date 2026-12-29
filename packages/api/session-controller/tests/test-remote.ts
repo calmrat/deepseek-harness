@@ -47,7 +47,7 @@ import type {
   SessionCancelRequest,
   SessionCancelValue,
   SessionControlFrame,
-  SessionCreateRequest,
+  SessionCreateInternalRequest,
   SessionCreateValue,
   SessionForkRequest,
   SessionForkValue,
@@ -77,7 +77,7 @@ import type {
 export interface TestSessionRemote {
   list(request: SessionListRequest, signal?: AbortSignal): Promise<RemoteResult<SessionListValue>>
   searchStream(request: SessionSearchStreamRequest, signal?: AbortSignal): AsyncIterable<SessionSearchFrame>
-  create(request: SessionCreateRequest): Promise<RemoteResult<SessionCreateValue>>
+  create(request: SessionCreateInternalRequest): Promise<RemoteResult<SessionCreateValue>>
   selectModel(request: SessionSelectModelRequest): Promise<RemoteResult<SessionSelectModelValue>>
   rename(request: SessionRenameRequest): Promise<RemoteResult<SessionRenameValue>>
   fork(request: SessionForkRequest): Promise<RemoteResult<SessionForkValue>>

@@ -245,6 +245,19 @@ export type SessionSearchFrame =
 
 /** Request for a Session for a new conversation. */
 export interface SessionCreateRequest {
+  /** Workspace the Session joins. Remote creation always starts grouped in a Workspace. */
+  readonly workspaceId: WorkspaceId
+  /** Blank Session to reuse while it is reusable, or the identity of a new Session when none is stored under it. */
+  readonly sessionId?: SessionId
+  /** Preset the Session runs, replacing a reused Session's recorded preset; the configured default when omitted. */
+  readonly agentPreset?: string
+}
+
+/**
+ * Host-internal Session creation request. The Remote protocol requires a
+ * Workspace; direct Host callers and tests may still name a directory instead.
+ */
+export interface SessionCreateInternalRequest {
   /** Workspace the Session joins; exclusive with `cwd`. */
   readonly workspaceId?: WorkspaceId
   /** Directory the Session owns when no Workspace is named. */

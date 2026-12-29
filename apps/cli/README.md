@@ -12,8 +12,20 @@ The `dsh` command is the sole supported Node application launcher: profiles are 
 | `dsh --profile <name> --from-default-profile <template>` | Replace a custom profile with a fresh copy of a shipped template, then boot it. |
 | `dsh --profile <name> --help` | Print the selected profile's command-line options via its mounted app plugin. |
 | `dsh plugin --profile <name> <pnpm args>` | Manage a profile's plugins by forwarding to pnpm in the profile directory. |
+| `dsh workspace <command>` | List, create, rename, delete, and organize Workspaces and their Sessions on the running Web host. |
 
 The invoking directory is the default workspace root. Shipped profiles listed in [`@deepseek-ai/dsh-official-bundles`](../../packages/util/official-bundles/README.md) auto-initialize on first use from their templates. Create or reset another profile at a non-shipped name with `--from-default-profile`, or initialize a base-backed profile through `dsh plugin`. The `desktop` name is reserved for the Electron-owned profile, so the CLI rejects boot and config-dump requests for it. The npm CLI also rejects its plugin-management requests; the [Desktop-installed command](../desktop/README.md#bundled-command-runtime) can manage the initialized Desktop profile using that installation’s runtime.
+
+### Workspace management
+
+`dsh workspace list|show|create|rename|delete|move-session|adopt` manages the
+running Web host's Workspaces without restarting it. The command reads the
+owner-only `$DSH_HOME/run/web-launch.json` descriptor the Web profile writes at
+startup, exchanges its launch token for an API cookie, and calls the Host
+`workspace/*` Remote methods. `create` registers an existing directory;
+`delete` leaves its Sessions under Ungrouped unless `--move-sessions-to` moves
+them first; `adopt` groups unassigned Sessions that name a folder into that
+folder's Workspace. `--json` prints the stable `dsh.workspaces.v1` shape.
 
 ## App arguments
 

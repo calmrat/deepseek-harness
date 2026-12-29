@@ -141,6 +141,40 @@ function viewOf(environment: Environment): EnvironmentView {
 }
 
 describe('WorkspaceController commands', () => {
+  it('lists the complete baseline and moves a Session between Workspaces', async () => {
+    const { controller, ctx, root } = await harness()
+    const first = (await controller.create({ path: stageDir(root, 'first') })).workspace
+    const second = (await controller.create({ path: stageDir(root, 'second') })).workspace
+    const session = await createLiveSession(ctx, {
+      id: brandString<SessionId>('movable-session'),
+      meta: { cwd: first.path },
+    })
+    const firstWorkspace = ctx.workspaceRegistry.get(first.workspaceId)
+    if (firstWorkspace === undefined) throw new Error('fixture Workspace disappeared')
+    await firstWorkspace.attachSession(session.id)
+
+    const listed = await controller.list({})
+    expect(listed.items.map(item => item.workspaceId)).toEqual([second.workspaceId, first.workspaceId])
+    expect(listed.items.find(item => item.workspaceId === first.workspaceId)?.sessionIds).toEqual([session.id])
+
+    await expect(controller.moveSession({
+      sessionId: session.id,
+      workspaceId: second.workspaceId,
+    })).resolves.toMatchObject({ workspace: { sessionIds: [session.id] } })
+    expect(ctx.workspaceRegistry.get(first.workspaceId)?.sessionIds).toEqual([])
+    expect(ctx.workspaceRegistry.get(second.workspaceId)?.sessionIds).toEqual([session.id])
+
+    // Moving a Session already in its target is idempotent and keeps its place.
+    await expect(controller.moveSession({
+      sessionId: session.id,
+      workspaceId: second.workspaceId,
+    })).resolves.toMatchObject({ workspace: { sessionIds: [session.id] } })
+    await expect(controller.moveSession({
+      sessionId: brandString<SessionId>('missing-session'),
+      workspaceId: second.workspaceId,
+    })).rejects.toMatchObject({ code: 'session/not-found' })
+  })
+
   it('serializes concurrent path adoption and preserves an existing title', async () => {
     const { controller, root } = await harness()
     const path = stageDir(root, 'alpha')

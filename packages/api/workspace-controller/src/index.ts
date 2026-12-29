@@ -27,6 +27,10 @@ import type {
   WorkspaceDeleteValue,
   WorkspaceFollowFrame,
   WorkspaceId,
+  WorkspaceListRequest,
+  WorkspaceListValue,
+  WorkspaceMoveSessionRequest,
+  WorkspaceMoveSessionValue,
   WorkspaceInsertBeforeRequest,
   WorkspaceInsertSessionBeforeRequest,
   WorkspaceOrderValue,
@@ -113,6 +117,19 @@ export class WorkspaceController extends TypertRemoteService {
   }
 
   /**
+   * Read the complete Workspace projection synchronously. This is the same
+   * baseline a `follow` generation opens with, useful to a management client
+   * that needs the current order, membership, and environments once.
+   * @param request - reserved empty list request.
+   * @returns the current Workspace baseline.
+   */
+  @Remote('list')
+  list(request: WorkspaceListRequest): Promise<WorkspaceListValue> {
+    void request
+    return Promise.resolve(this.feed.baseline())
+  }
+
+  /**
    * Initialize or reuse the default Workspace during first-use startup. The
    * directory name is fixed, so the Host never renames or relocates an
    * existing default; its initial title is that same name, which browser
@@ -185,6 +202,17 @@ export class WorkspaceController extends TypertRemoteService {
   @Remote('delete')
   delete(request: WorkspaceDeleteRequest): Promise<WorkspaceDeleteValue> {
     return this.commands.delete(request)
+  }
+
+  /**
+   * Move one Session into another Workspace without changing its directory or
+   * history. A Session already in the target is left in place.
+   * @param request - Session and receiving Workspace identities.
+   * @returns the receiving Workspace after the move.
+   */
+  @Remote('moveSession')
+  moveSession(request: WorkspaceMoveSessionRequest): Promise<WorkspaceMoveSessionValue> {
+    return this.commands.moveSession(request)
   }
 
   /**

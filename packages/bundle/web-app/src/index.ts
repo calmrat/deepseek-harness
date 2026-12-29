@@ -6,11 +6,13 @@
  */
 
 import { spawn, type ChildProcess } from 'node:child_process'
+import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { auditStartupEntries } from '@deepseek-ai/dsh-app-boot'
+import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import * as FrontendStatic from '@deepseek-ai/dsh-host-frontend-static'
 import { bindUrlHost, isLoopbackHost, type WebEntryUrl } from '@deepseek-ai/dsh-host-webserver'
@@ -56,6 +58,12 @@ export interface Config {
    */
   surfaceContext: boolean
   /**
+   * Write the current tokenized entry URL to `$DSH_HOME/run/web-launch.json`
+   * (0600) for local management commands such as `dsh workspace`. Defaults to
+   * false; the Web bundle enables it.
+   */
+  launchFile?: boolean
+  /**
    * Canonical HTTP(S) root to advertise in the printed and opened URL,
    * `DSH_WEB_URL`, and `webApp.getAdvertisedUrl()`, which supplies the Web GUI
    * URL in agent runtime context, e.g. `https://app.example/ui/`, normalized to end in `/`. Configures no routing
@@ -69,6 +77,7 @@ export const Config: z<Config> = z.object({
   openBrowser: z.boolean().default(true),
   printUrl: z.boolean().default(true),
   surfaceContext: z.boolean().default(true),
+  launchFile: z.boolean().default(false),
   publicUrl: z.transform(z.string(), value => parsePublicUrl(value).href),
 })
 
@@ -207,6 +216,19 @@ export function apply(ctx: Context, config: Config): void {
   const appRootUrl = (): string => publicUrl ?? ctx.webServer.getOrigin()
   ctx.provide('webApp', { getAdvertisedUrl: appRootUrl } satisfies WebApp)
   ctx.use(FrontendStatic, { distIndex: internals.resolveDistIndex() })
+  const launchFilePath = (): string => join(resolveDshHome(), 'run', 'web-launch.json')
+  const removeLaunchFile = (): void => {
+    const file = launchFilePath()
+    try {
+      const parsed = JSON.parse(readFileSync(file, 'utf8')) as { pid?: unknown }
+      if (parsed.pid === process.pid) rmSync(file, { force: true })
+    } catch {
+      // A missing or replaced file belongs to no running host of this process.
+    }
+  }
+  if (config.launchFile === true) {
+    ctx.effect(() => () => { removeLaunchFile() }, 'web-app: launch file')
+  }
   if (config.surfaceContext) {
     ctx.inject(['shellEnv'], (runtimeCtx) => {
       runtimeCtx.shellEnv.register({
@@ -218,7 +240,7 @@ export function apply(ctx: Context, config: Config): void {
       })
     })
   }
-  if (config.printUrl || handoffBrowser) {
+  if (config.printUrl || handoffBrowser || config.launchFile === true) {
     const lifetime = new AbortController()
     let opening: Promise<void> | undefined
     ctx.effect(() => async () => {
@@ -230,6 +252,23 @@ export function apply(ctx: Context, config: Config): void {
       const entries: WebEntryUrl[] = []
       ctx.emit(ctx.webServer, 'webserver/entry-url', appRootUrl(), entries)
       ANNOUNCED_ROOTS.add(ctx[Context.root])
+      if (config.launchFile === true) {
+        const entry = entries.find(candidate => candidate.open) ?? entries[0]
+        if (entry !== undefined) {
+          const dir = join(resolveDshHome(), 'run')
+          mkdirSync(dir, { recursive: true, mode: 0o700 })
+          chmodSync(dir, 0o700)
+          const file = launchFilePath()
+          const temporary = `${file}.${String(process.pid)}.tmp`
+          writeFileSync(temporary, `${JSON.stringify({
+            schema: 'dsh.web-launch.v1',
+            pid: process.pid,
+            url: entry.url,
+            startedAt: new Date().toISOString(),
+          })}\n`, { mode: 0o600 })
+          renameSync(temporary, file)
+        }
+      }
       if (config.printUrl) {
         for (const entry of entries) console.log(`${entry.label}: ${entry.url}`)
       }

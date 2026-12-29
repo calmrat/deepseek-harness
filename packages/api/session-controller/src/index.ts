@@ -31,6 +31,7 @@ import type {
   SessionCancelRequest,
   SessionCancelValue,
   SessionControlFrame,
+  SessionCreateInternalRequest,
   SessionCreateRequest,
   SessionCreateValue,
   SessionFollowFrame,
@@ -250,12 +251,25 @@ export class SessionController extends TypertRemoteService {
   }
 
   /**
-   * Create one ordinary Session for a new conversation, reusing the named blank Session while it is reusable.
-   * @param request - optional blank Session to reuse, location, and Agent preset.
+   * Remote `session.create`: create one ordinary Session inside a Workspace,
+   * reusing the named blank Session while it is reusable. The Workspace is
+   * required, so the Remote protocol cannot create a Session outside grouping.
+   * @param request - target Workspace, optional blank Session to reuse, and Agent preset.
    * @returns the created or reused Session identity and its preset when configured.
    */
   @Remote('create')
-  create(request: SessionCreateRequest): Promise<SessionCreateValue> {
+  createRemote(request: SessionCreateRequest): Promise<SessionCreateValue> {
+    return this.commands.create(request)
+  }
+
+  /**
+   * Host-internal Session creation for direct callers and tests; it may still
+   * name a directory instead of a Workspace. Remote clients use `createRemote`
+   * through the generated `session.create` endpoint.
+   * @param request - Workspace or directory, optional blank Session, and Agent preset.
+   * @returns the created or reused Session identity and its preset when configured.
+   */
+  create(request: SessionCreateInternalRequest): Promise<SessionCreateValue> {
     return this.commands.create(request)
   }
 

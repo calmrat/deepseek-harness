@@ -13,6 +13,7 @@ import {
   WorkspaceArchivedSessionPinError,
   WorkspaceMoveInvalidError,
   WorkspaceOrderInvalidError,
+  WorkspaceUnknownWorkspaceError,
   WorkspaceUnknownSessionError,
 } from '@deepseek-ai/dsh-workspace'
 import { errorMessage } from '@deepseek-ai/dsh-error'
@@ -32,6 +33,8 @@ import type {
   WorkspaceCreateValue,
   WorkspaceDeleteRequest,
   WorkspaceDeleteValue,
+  WorkspaceMoveSessionRequest,
+  WorkspaceMoveSessionValue,
   WorkspaceInsertBeforeRequest,
   WorkspaceInsertSessionBeforeRequest,
   WorkspaceOrderValue,
@@ -167,7 +170,8 @@ export class WorkspaceCommands {
   }
 
   /**
-   * Delete one Workspace registration without deleting its directory or Sessions.
+   * Delete one Workspace registration without deleting its directory or
+   * Sessions. Its Sessions become ungrouped history, available under Ungrouped.
    * @param request - Workspace identity to remove.
    * @returns deletion confirmation.
    */
@@ -178,6 +182,26 @@ export class WorkspaceCommands {
       }
       return { deleted: true }
     })
+  }
+
+  /**
+   * Move one Session into another Workspace. The Session's directory and
+   * history stay unchanged; a Session already in the target is left in place.
+   * @param request - Session and receiving Workspace identities.
+   * @returns the receiving Workspace.
+   */
+  async moveSession(request: WorkspaceMoveSessionRequest): Promise<WorkspaceMoveSessionValue> {
+    const workspace = this.requireWorkspace(request.workspaceId)
+    try {
+      await this.ctx.workspaceRegistry.moveSession(request.sessionId, workspace.id)
+    } catch (error) {
+      if (error instanceof WorkspaceUnknownSessionError) {
+        throw new RemoteError('session/not-found', error.message, { sessionId: request.sessionId }, { cause: error })
+      }
+      if (error instanceof WorkspaceUnknownWorkspaceError) throw workspaceNotFound(error.workspaceId)
+      throw error
+    }
+    return { workspace: workspaceView(workspace, this.ctx.workspaceRegistry.environments) }
   }
 
   /**
