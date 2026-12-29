@@ -20,6 +20,10 @@ import type {
   WorkspaceFollowFrame,
   WorkspaceInsertBeforeRequest,
   WorkspaceInsertSessionBeforeRequest,
+  WorkspaceListRequest,
+  WorkspaceListValue,
+  WorkspaceMoveSessionRequest,
+  WorkspaceMoveSessionValue,
   WorkspaceOrderValue,
   WorkspacePinSessionRequest,
   WorkspacePinValue,
@@ -141,6 +145,16 @@ class FakeWorkspaceRemote implements WorkspaceRemote {
     _request: WorkspaceUnpinSessionRequest,
   ) => Promise<RemoteResult<WorkspacePinValue>> = () =>
     Promise.resolve(remoteOk({ pinnedSessionIds: [] }))
+
+  list(request: WorkspaceListRequest): Promise<RemoteResult<WorkspaceListValue>> {
+    this.record('list', request)
+    return Promise.resolve(remoteOk({ items: [], environments: [], archivedSessionIds: [], pinnedSessionIds: [] }))
+  }
+
+  moveSession(request: WorkspaceMoveSessionRequest): Promise<RemoteResult<WorkspaceMoveSessionValue>> {
+    this.record('moveSession', request)
+    return Promise.resolve(remoteOk({ workspace: workspace(String(request.workspaceId), [request.sessionId]) }))
+  }
 
   create(request: WorkspaceCreateRequest): Promise<RemoteResult<WorkspaceCreateValue>> {
     this.record('create', request)
