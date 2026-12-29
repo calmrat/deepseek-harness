@@ -517,3 +517,36 @@ html[data-platform='darwin'] body[data-ds-dark-theme] {
   --dsw-specific-sidebar-wash-bottom: rgb(143 137 184 / 0.07);
   --dsw-specific-sidebar-wash-top: rgb(122 155 240 / 0.08);
 }
+
+/* Parallax brand theme. The fork retunes the static brand ramp and the
+   accent/background aliases after the official tokens so the client speaks
+   Parallax's blue mark (#369CFB), accent (#58A6FF) and dark surfaces
+   (#111820 on #0D1117) while every component keeps reading the same tokens. */
+body,
+body[data-ds-dark-theme] {
+  --dsw-static-deepseek-50: rgb(238, 246, 255);
+  --dsw-static-deepseek-100: rgb(217, 236, 255);
+  --dsw-static-deepseek-200: rgb(184, 221, 255);
+  --dsw-static-deepseek-300: rgb(133, 199, 255);
+  --dsw-static-deepseek-400: rgb(95, 172, 255);
+  --dsw-static-deepseek-450: rgb(88, 166, 255);
+  --dsw-static-deepseek-500: rgb(54, 156, 251);
+  --dsw-static-deepseek-600: rgb(40, 126, 214);
+  --dsw-static-deepseek-700-delete: rgb(31, 94, 163);
+  --dsw-static-deepseek-800: rgb(29, 63, 102);
+  --dsw-static-deepseek-900: rgb(23, 45, 72);
+}
+
+body[data-ds-dark-theme] {
+  --dsw-alias-bg-base: rgb(13, 17, 23);
+  --dsw-alias-bg-document-preview: rgb(13, 17, 23);
+  --dsw-alias-bg-layer-1: rgb(17, 24, 32);
+  --dsw-alias-bg-layer-2: rgb(22, 30, 39);
+  --dsw-alias-bg-layer-3: rgb(28, 38, 50);
+  --dsw-alias-bg-module-platform: rgb(23, 32, 43);
+  --dsw-alias-brand-primary-new-colorprimary-new-color: rgb(88, 166, 255);
+  --dsw-alias-state-business-primary: rgb(54, 156, 251);
+  --dsw-alias-button-info-fill: rgb(54, 156, 251);
+  --dsw-alias-button-info-hover: rgb(88, 166, 255);
+  --dsw-alias-trajectory-accent: rgb(54, 156, 251);
+}

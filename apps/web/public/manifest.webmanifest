@@ -1,11 +1,11 @@
 {
-  "name": "DeepSeek Harness",
-  "short_name": "DSH",
+  "name": "Parallax",
+  "short_name": "Parallax",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#0D1117",
+  "theme_color": "#111820",
   "icons": [
     {
       "src": "icon-192.png",

@@ -7,6 +7,8 @@ kind: "package-reference"
 
 English | [中文](README.zh.md)
 
+> **Parallax fork:** the Web and Desktop compositions in this fork render the Parallax mark, wordmark, accent palette and blank-home backdrop. The DeepSeek pixel-whale artwork and its tests remain in the package for upstream compatibility but are not registered by `src/client/index.ts`.
+
 ## Summary
 
 This package supplies a click-triggered pixel whale on the blank home and gives an `official` client build the DeepSeek Harness sidebar artwork. The shipped Web and Desktop compositions load it by default. Other build profiles retain their existing branding. The hero mark stays on its animated fish fallback. The background owns only temporary canvas resources and adds no model requests.

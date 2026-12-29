@@ -1,36 +1,30 @@
 // @vitest-environment jsdom
 import { Context } from '@deepseek-ai/cordis'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { apply, inject } from '../src/client/index.ts'
-import { OfficialBrandMark, OfficialBrandName } from '../src/client/Brand.tsx'
+import { OfficialBrandMark, OfficialBrandName, ParallaxHome } from '../src/client/Brand.tsx'
 import { apply as hostApply } from '../src/index.ts'
 
 afterEach(() => {
   cleanup()
-  vi.unstubAllEnvs()
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 
 const HOLES = [
   'sidebar.brand.mark',
   'sidebar.brand.name',
   'conversation.hero.frame',
+  'conversation.hero.brand.mark',
 ] as const
-
-const HERO_HOLE = 'conversation.hero.brand.mark'
 
 async function bench(declare = true) {
   const ctx = new Context()
   await ctx.use(SlotRegistry).await()
-  // The plugin injects `theme` because the whale reads the `useTheme` standard prop that service's owner publishes.
-  ctx.provide('theme', {} as never)
   const slots = ctx.get('slots') as SlotRegistry
   const declareHoles = () => slots.register({
     name: 'root',
-    children: Object.fromEntries([...HOLES, HERO_HOLE].map(name => [name, {
+    children: Object.fromEntries(HOLES.map(name => [name, {
       kind: name === 'conversation.hero.frame' ? 'hoc' : 'single',
       scope: 'root',
     }])),
@@ -39,26 +33,23 @@ async function bench(declare = true) {
   return { ctx, slots, declareHoles, disposeHoles }
 }
 
-describe('official browser-brand plugin', () => {
+describe('Parallax browser-brand plugin', () => {
   it('keeps the host Loader entry inert', () => {
     expect(hostApply).not.toThrow()
   })
 
-  it('declares the slot registry and the theme owner of the useTheme prop', () => {
-    expect(inject).toEqual(['slots', 'theme'])
+  it('injects only the slot registry', () => {
+    expect(inject).toEqual(['slots'])
   })
 
-  it('keeps local sidebar branding and provides the same blank-home feedback', async () => {
-    vi.stubEnv('DSH_CLIENT_BUILD_PROFILE', 'local')
+  it('fills the sidebar and hero seats plus the home backdrop in every build profile', async () => {
     const subject = await bench()
     await subject.ctx.use({ inject: [...inject], apply }).await()
-    expect(subject.slots.entries('sidebar.brand.mark')).toHaveLength(0)
-    expect(subject.slots.entries('sidebar.brand.name')).toHaveLength(0)
-    expect(subject.slots.entries('conversation.hero.frame')).toHaveLength(1)
+    for (const hole of HOLES) expect(subject.slots.entries(hole)).toHaveLength(1)
+    expect(subject.slots.entries('conversation.hero.frame')[0]?.options.id).toBe('parallax-home')
   })
 
   it('fills declarations before or after apply and removes every occupant on teardown', async () => {
-    vi.stubEnv('DSH_CLIENT_BUILD_PROFILE', 'official')
     const before = await bench()
     const fiber = before.ctx.use({ inject: [...inject], apply })
     await fiber.await()
@@ -81,36 +72,29 @@ describe('official browser-brand plugin', () => {
     for (const hole of HOLES) expect(after.slots.entries(hole)).toHaveLength(1)
   })
 
-  it('leaves the conversation hero on its declaring fallback even in official builds', async () => {
-    vi.stubEnv('DSH_CLIENT_BUILD_PROFILE', 'official')
-    const subject = await bench()
-    await subject.ctx.use({ inject: [...inject], apply }).await()
-    expect(subject.slots.entries(HERO_HOLE)).toHaveLength(0)
-  })
-
-  it('registers the whale as a self-contained frame layer without replacing the hero mark', async () => {
-    vi.stubEnv('DSH_CLIENT_BUILD_PROFILE', 'official')
-    const subject = await bench()
-    const fiber = subject.ctx.use({ inject: [...inject], apply })
-    try {
-      await fiber.await()
-      const [entry] = subject.slots.entries('conversation.hero.frame')
-      expect(entry?.options.id).toBe('pixel-whale')
-      expect(entry?.inject).toBeUndefined()
-      expect(subject.slots.entries(HERO_HOLE)).toHaveLength(0)
-    } finally {
-      await fiber.dispose()
-    }
-  })
-
-  it('renders the official name independently from both requested mark sizes', () => {
-    const name = render(<OfficialBrandName />)
-    expect(name.container.querySelector('svg')?.getAttribute('viewBox')).toBe('26 0 156 24')
-    name.unmount()
-
+  it('renders the Parallax mark and PARALLAX wordmark', () => {
     const mark = render(<OfficialBrandMark size={34} />)
-    expect(mark.container.querySelector('svg')?.getAttribute('width')).toBe('34')
+    const markSvg = mark.container.querySelector('svg')
+    expect(markSvg?.getAttribute('width')).toBe('34')
+    expect(markSvg?.getAttribute('viewBox')).toBe('0 0 512 512')
+    expect(markSvg?.querySelector('path')?.getAttribute('fill')).toBe('#369CFB')
     mark.rerender(<OfficialBrandMark size={24} />)
     expect(mark.container.querySelector('svg')?.getAttribute('width')).toBe('24')
+    mark.unmount()
+
+    const name = render(<OfficialBrandName />)
+    expect(name.container.querySelector('svg')?.getAttribute('viewBox')).toBe('300 0 1030 256')
+    expect(name.container.textContent).toBe('PARALLAX')
+  })
+
+  it('paints the Parallax backdrop only on the blank home', () => {
+    const hero = render(<ParallaxHome hero>content</ParallaxHome>)
+    expect(hero.container.querySelectorAll('svg')).toHaveLength(2)
+    expect(hero.container.textContent).toContain('content')
+    hero.unmount()
+
+    const active = render(<ParallaxHome hero={false}>content</ParallaxHome>)
+    expect(active.container.querySelectorAll('svg')).toHaveLength(0)
+    expect(active.container.textContent).toContain('content')
   })
 })
