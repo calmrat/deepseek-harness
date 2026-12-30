@@ -537,6 +537,9 @@ body[data-ds-dark-theme] {
   --dsw-static-deepseek-900: rgb(23, 45, 72);
 }
 
+/* Parallax dark surfaces: the layer ladder and the specific surfaces derived
+   from it move together (#111820 on #0D1117, stacked #161e27 / #1c2632) so a
+   scrollbar's elevation rung resolves to the same step on every surface. */
 body[data-ds-dark-theme] {
   --dsw-alias-bg-base: rgb(13, 17, 23);
   --dsw-alias-bg-document-preview: rgb(13, 17, 23);
@@ -544,6 +547,11 @@ body[data-ds-dark-theme] {
   --dsw-alias-bg-layer-2: rgb(22, 30, 39);
   --dsw-alias-bg-layer-3: rgb(28, 38, 50);
   --dsw-alias-bg-module-platform: rgb(23, 32, 43);
+  --dsw-specific-input-major: rgb(22, 30, 39);
+  --dsw-specific-bubble: rgb(22, 30, 39);
+  --dsw-specific-tip: rgb(28, 38, 50);
+  --dsw-specific-selector: rgb(28, 38, 50);
+  --dsw-specific-sidebar-nav-item-active-accent: rgb(28, 38, 50);
   --dsw-alias-brand-primary-new-colorprimary-new-color: rgb(88, 166, 255);
   --dsw-alias-state-business-primary: rgb(54, 156, 251);
   --dsw-alias-button-info-fill: rgb(54, 156, 251);

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { apply, inject } from '../src/client/index.ts'
-import { OfficialBrandMark, OfficialBrandName, ParallaxHome } from '../src/client/Brand.tsx'
+import { OfficialBrandMark, OfficialBrandName, ParallaxBrandName, ParallaxHome, SiteBrandMark } from '../src/client/Brand.tsx'
 import { apply as hostApply } from '../src/index.ts'
 
 afterEach(() => {
@@ -96,5 +96,38 @@ describe('Parallax browser-brand plugin', () => {
     const active = render(<ParallaxHome hero={false}>content</ParallaxHome>)
     expect(active.container.querySelectorAll('svg')).toHaveLength(0)
     expect(active.container.textContent).toContain('content')
+  })
+
+  it('renders the deployment-site logo and badge when the build names a site', () => {
+    process.env.DSH_CLIENT_SITE = 'devlocal'
+    try {
+      const mark = render(<SiteBrandMark size={24} />)
+      const image = mark.container.querySelector('img')
+      expect(image?.getAttribute('width')).toBe('24')
+      expect(image?.getAttribute('height')).toBe('24')
+      expect(image?.getAttribute('src')).toContain('site-devlocal')
+      mark.unmount()
+
+      const name = render(<ParallaxBrandName />)
+      expect(name.container.textContent).toBe('PARALLAXdevlocal')
+      const badge = name.container.querySelector('[data-dsh-site-badge="devlocal"]')
+      expect(badge).not.toBeNull()
+      expect(badge?.querySelector('img')?.getAttribute('src')).toContain('site-devlocal')
+      name.unmount()
+    } finally {
+      delete process.env.DSH_CLIENT_SITE
+    }
+  })
+
+  it('renders the plain mark and no badge for a neutral build', () => {
+    const mark = render(<SiteBrandMark size={24} />)
+    expect(mark.container.querySelector('img')).toBeNull()
+    expect(mark.container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 512 512')
+    mark.unmount()
+
+    const name = render(<ParallaxBrandName />)
+    expect(name.container.querySelector('[data-dsh-site-badge]')).toBeNull()
+    expect(name.container.textContent).toBe('PARALLAX')
+    name.unmount()
   })
 })

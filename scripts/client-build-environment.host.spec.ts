@@ -177,6 +177,46 @@ describe('client build environment', () => {
     }).toThrow(/DSH_CLIENT_VERSION/)
   })
 
+  it('carries the deployment site and its permanently assigned LaxinDS variant into an official build', () => {
+    const fixtureRoot = repositoryFixture()
+    const commit = git(fixtureRoot, ['rev-parse', '--short=7', 'HEAD'])
+    expect(resolveClientBuildEnvironment({
+      DSH_BUILD_CLIENT_PROFILE: 'official',
+      DSH_CLIENT_COMMIT_HASH: COMMIT_HASH.slice(0, 7),
+      DSH_CLIENT_SITE: 'devlocal',
+      DSH_CLIENT_VERSION: '1.2.3',
+    })).toEqual({
+      DSH_CLIENT_BUILD_PROFILE: 'official',
+      DSH_CLIENT_COMMIT_HASH: COMMIT_HASH.slice(0, 7),
+      DSH_CLIENT_SITE: 'devlocal',
+      DSH_CLIENT_SITE_LOGO: 'backlight',
+      DSH_CLIENT_TITLE: 'Parallax · devlocal',
+      DSH_CLIENT_VERSION: '1.2.3',
+    })
+    expect(officialClientBuildEnvironment(fixtureRoot, {
+      DSH_CLIENT_SITE: 'devhetz',
+      DSH_CLIENT_SITE_LOGO: 'neon',
+    })).toEqual({
+      DSH_CLIENT_BUILD_PROFILE: 'official',
+      DSH_CLIENT_COMMIT_HASH: commit,
+      DSH_CLIENT_SITE: 'devhetz',
+      DSH_CLIENT_SITE_LOGO: 'neon',
+      DSH_CLIENT_TITLE: 'Parallax · devhetz',
+      DSH_CLIENT_VERSION: '1.2.3-rc.4',
+    })
+    const base = {
+      DSH_CLIENT_COMMIT_HASH: COMMIT_HASH.slice(0, 7),
+      DSH_CLIENT_VERSION: '1.2.3',
+    }
+    expect(() => { resolveClientBuildEnvironment({ ...base, DSH_CLIENT_SITE: 'elsewhere' }, 'official') })
+      .toThrow(/DSH_CLIENT_SITE must be one of devlocal, devhetz/)
+    expect(() => {
+      resolveClientBuildEnvironment({ ...base, DSH_CLIENT_SITE: 'devlocal', DSH_CLIENT_SITE_LOGO: 'neon' }, 'official')
+    }).toThrow(/permanently backlight/)
+    expect(() => { resolveClientBuildEnvironment({ ...base, DSH_CLIENT_SITE_LOGO: 'backlight' }, 'official') })
+      .toThrow(/requires DSH_CLIENT_SITE/)
+  })
+
   it('owns repository version, commit, and dirty metadata for complete builds', () => {
     const fixtureRoot = repositoryFixture()
     const commit = git(fixtureRoot, ['rev-parse', '--short=7', 'HEAD'])

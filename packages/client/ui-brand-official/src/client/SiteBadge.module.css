@@ -1,0 +1,40 @@
+/* Dense host badge beside the Parallax wordmark. The palette, glow, shadow and
+   texture come from the ui-theme site tokens (html[data-dsh-site]); the neutral
+   build renders no badge. */
+.badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 7px 0 4px;
+  border-radius: var(--dsw-radius-xs);
+  border: 1px solid color-mix(in srgb, var(--dsh-site-accent, currentColor) 50%, transparent);
+  background-color: var(--dsh-site-surface, transparent);
+  background-image: var(--dsh-site-texture, none);
+  box-shadow: var(--dsh-site-shadow, none);
+  color: var(--dsh-site-ink, currentColor);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+  top: 1px;
+}
+
+.logo {
+  flex: none;
+  display: block;
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(var(--dsh-site-glow, none));
+}
+
+.label {
+  display: block;
+  padding-top: 1px;
+}

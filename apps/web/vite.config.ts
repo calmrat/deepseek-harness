@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import { clientBuildEnvironmentDefines } from '../../scripts/client-build-environment.ts'
+import { CLIENT_SITE_VARIABLE, CLIENT_SITES, isClientSite } from '../../scripts/client-site.ts'
 import { productWebBundleIsolation } from './product-isolation.ts'
 import { katexWoff2Fonts } from './katex-fonts.ts'
 import { rejectShellReact } from './reject-react.ts'
@@ -19,13 +20,40 @@ function escapeHtmlText(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-/** Project the public build title into the initial HTML document. */
-function clientDocumentTitle(): Plugin {
+/**
+ * Project the public build title and the deployment site (`DSH_CLIENT_SITE`)
+ * into the initial HTML document: the title, the host attribute the site theme
+ * selects on, the host plate as `theme-color`, and the site's favicon and
+ * manifest copies. A neutral build keeps the plain Parallax shell.
+ */
+function clientDocumentShell(): Plugin {
   const title = escapeHtmlText(process.env.DSH_CLIENT_TITLE ?? DEFAULT_CLIENT_TITLE)
+  const rawSite = process.env[CLIENT_SITE_VARIABLE]
+  const site = isClientSite(rawSite) ? rawSite : undefined
   return {
-    name: 'dsh-client-document-title',
+    name: 'dsh-client-document-shell',
     transformIndexHtml(html) {
-      return html.replace('<title>DSH Local Build</title>', `<title>${title}</title>`)
+      let out = html.replace('<title>DSH Local Build</title>', `<title>${title}</title>`)
+      if (site === undefined) return out
+      const theme = CLIENT_SITES[site]
+      out = out.replace('<html lang="en">', `<html lang="en" data-dsh-site="${site}">`)
+      out = out.replace(
+        '<meta name="mobile-web-app-capable" content="yes" />',
+        `<meta name="mobile-web-app-capable" content="yes" />\n    <meta name="theme-color" content="${theme.surface}" />`,
+      )
+      out = out.replace(
+        /href="\.?\/?manifest\.webmanifest"/,
+        `href="./site/${site}/manifest.webmanifest"`,
+      )
+      out = out.replace(
+        /href="\.?\/?favicon-dark\.svg"/,
+        `href="./site/${site}/favicon-dark.svg"`,
+      )
+      out = out.replace(
+        /href="\.?\/?favicon\.svg"/,
+        `href="./site/${site}/favicon.svg"`,
+      )
+      return out
     },
   }
 }
@@ -167,7 +195,7 @@ export default defineConfig({
     // React reaches the page only through the module table, from the ui-react
     // Client row; a `react` or `react-dom` import anywhere in the shell graph
     // fails the build.
-    rejectStandaloneServe(), clientDocumentTitle(), brandFontLicense(), katexWoff2Fonts(), rejectShellReact(), emitPreviewPage(),
+    rejectStandaloneServe(), clientDocumentShell(), brandFontLicense(), katexWoff2Fonts(), rejectShellReact(), emitPreviewPage(),
     productWebBundleIsolation(src('../..'), src('.')),
   ],
   build: {

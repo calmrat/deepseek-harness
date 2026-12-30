@@ -1,0 +1,65 @@
+/* Deployment host theme. The build attribute `DSH_CLIENT_SITE` sets
+   `html[data-dsh-site]` in the built document with the host's assigned
+   LaxinDS logo variant and palette (scripts/client-site.ts): devlocal on the
+   laptop, devhetz remote. The blocks below paint the host accent ramp, the
+   dark surfaces on the host background and the dense site-badge tokens the
+   brand occupant reads; a neutral build (no attribute) keeps Parallax blue. */
+html[data-dsh-site='devlocal'] {
+  --dsh-site-accent: #39c5cf;
+  --dsh-site-accent-strong: color-mix(in srgb, var(--dsh-site-accent) 56%, #fff);
+  --dsh-site-ink: #e9fdff;
+  --dsh-site-background: #06181a;
+  --dsh-site-surface: #0b2428;
+}
+
+html[data-dsh-site='devhetz'] {
+  --dsh-site-accent: #bc8cff;
+  --dsh-site-accent-strong: color-mix(in srgb, var(--dsh-site-accent) 56%, #fff);
+  --dsh-site-ink: #f4edff;
+  --dsh-site-background: #0f0b1e;
+  --dsh-site-surface: #161029;
+}
+
+html[data-dsh-site] {
+  --dsh-site-texture:
+    linear-gradient(180deg, color-mix(in srgb, var(--dsh-site-accent) 22%, transparent), transparent 70%),
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--dsh-site-accent) 14%, transparent) 0 1px, transparent 1px 5px);
+  --dsh-site-glow: 0 0 9px color-mix(in srgb, var(--dsh-site-accent) 55%, transparent);
+  --dsh-site-shadow:
+    0 0 0 1px color-mix(in srgb, var(--dsh-site-accent) 48%, transparent),
+    0 0 12px color-mix(in srgb, var(--dsh-site-accent) 42%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--dsh-site-accent) 28%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.55);
+}
+
+html[data-dsh-site] body,
+html[data-dsh-site] body[data-ds-dark-theme] {
+  --dsw-static-deepseek-50: color-mix(in srgb, var(--dsh-site-accent) 12%, #fff);
+  --dsw-static-deepseek-100: color-mix(in srgb, var(--dsh-site-accent) 24%, #fff);
+  --dsw-static-deepseek-200: color-mix(in srgb, var(--dsh-site-accent) 38%, #fff);
+  --dsw-static-deepseek-300: color-mix(in srgb, var(--dsh-site-accent) 58%, #fff);
+  --dsw-static-deepseek-400: color-mix(in srgb, var(--dsh-site-accent) 76%, #fff);
+  --dsw-static-deepseek-450: var(--dsh-site-accent);
+  --dsw-static-deepseek-500: color-mix(in srgb, var(--dsh-site-accent) 88%, #000);
+  --dsw-static-deepseek-600: color-mix(in srgb, var(--dsh-site-accent) 74%, #000);
+  --dsw-static-deepseek-700-delete: color-mix(in srgb, var(--dsh-site-accent) 58%, #000);
+  --dsw-static-deepseek-800: color-mix(in srgb, var(--dsh-site-accent) 34%, #000);
+  --dsw-static-deepseek-900: color-mix(in srgb, var(--dsh-site-accent) 24%, #000);
+}
+
+html[data-dsh-site] body {
+  --dsw-alias-brand-primary-new-colorprimary-new-color: var(--dsh-site-accent);
+  --dsw-alias-state-business-primary: var(--dsh-site-accent);
+  --dsw-alias-button-info-fill: var(--dsh-site-accent);
+  --dsw-alias-button-info-hover: var(--dsh-site-accent-strong);
+  --dsw-alias-trajectory-accent: var(--dsh-site-accent);
+}
+
+html[data-dsh-site] body[data-ds-dark-theme] {
+  --dsw-alias-bg-base: var(--dsh-site-background);
+  --dsw-alias-bg-document-preview: var(--dsh-site-background);
+  --dsw-alias-bg-layer-1: var(--dsh-site-surface);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-site-surface) 86%, var(--dsh-site-accent));
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-site-surface) 76%, var(--dsh-site-accent));
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-site-surface) 90%, var(--dsh-site-accent));
+}

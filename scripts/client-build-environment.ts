@@ -9,6 +9,12 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import {
+  CLIENT_SITE_LOGO_VARIABLE,
+  CLIENT_SITE_VARIABLE,
+  CLIENT_SITES,
+  isClientSite,
+} from './client-site.ts'
 
 /** Prefix reserved for build-time values that may be embedded in browser artifacts. */
 const CLIENT_BUILD_ENV_PREFIX = 'DSH_CLIENT_'
@@ -134,9 +140,58 @@ export function repositoryClientBuildEnvironment(
 }
 
 /**
+ * Resolve the host site attribute of one build environment. The site names the
+ * deployment host (`devlocal` on the laptop, `devhetz` remote); its LaxinDS logo
+ * variant is permanently assigned per site, so an explicit variant is accepted
+ * only as that assignment. An absent site keeps the neutral Parallax brand.
+ * @param environment - environment that may carry the site build attributes.
+ * @returns the site attributes to embed, empty when no site was named.
+ * @throws If the site is unknown, or the variant is set without a site or names another site's variant.
+ */
+function officialSiteEnvironment(environment: NodeJS.ProcessEnv): Record<string, string> {
+  const site = environment[CLIENT_SITE_VARIABLE]
+  const logo = environment[CLIENT_SITE_LOGO_VARIABLE]
+  if (site === undefined || site === '') {
+    if (logo !== undefined && logo !== '') {
+      throw new Error(`${CLIENT_SITE_LOGO_VARIABLE} requires ${CLIENT_SITE_VARIABLE}`)
+    }
+    return {}
+  }
+  if (!isClientSite(site)) {
+    throw new Error(
+      `${CLIENT_SITE_VARIABLE} must be one of ${Object.keys(CLIENT_SITES).join(', ')}; got ${JSON.stringify(site)}`,
+    )
+  }
+  const assigned = CLIENT_SITES[site]
+  if (logo !== undefined && logo !== '' && logo !== assigned.logo) {
+    throw new Error(
+      `${CLIENT_SITE_LOGO_VARIABLE} for ${site} is permanently ${assigned.logo}; got ${JSON.stringify(logo)}`,
+    )
+  }
+  return { [CLIENT_SITE_VARIABLE]: site, [CLIENT_SITE_LOGO_VARIABLE]: assigned.logo }
+}
+
+/**
+ * Resolve the exact public values of an official build: the fixed official
+ * profile, the host site attributes and the title (suffixed with the site when
+ * one is named so the browser tab names the host).
+ * @param environment - environment supplying the site build attributes.
+ * @returns the official client environment for this build.
+ */
+function officialClientEnvironment(environment: NodeJS.ProcessEnv): Record<string, string> {
+  const site = officialSiteEnvironment(environment)
+  const named = site[CLIENT_SITE_VARIABLE]
+  return {
+    ...OFFICIAL_CLIENT_BUILD_ENVIRONMENT,
+    ...site,
+    ...(named === undefined ? {} : { DSH_CLIENT_TITLE: `${OFFICIAL_CLIENT_BUILD_ENVIRONMENT.DSH_CLIENT_TITLE} · ${named}` }),
+  }
+}
+
+/**
  * Resolve the exact public values required by an official build at one commit.
  * @param root - repository root whose HEAD must match the built source.
- * @param environment - optional explicit commit source for non-Git build environments.
+ * @param environment - optional explicit commit source and site attributes for non-Git build environments.
  * @returns complete official client environment.
  */
 export function officialClientBuildEnvironment(
@@ -146,7 +201,7 @@ export function officialClientBuildEnvironment(
   return {
     DSH_CLIENT_COMMIT_HASH: repositoryCommitHash(root, environment),
     DSH_CLIENT_VERSION: repositoryVersion(root),
-    ...OFFICIAL_CLIENT_BUILD_ENVIRONMENT,
+    ...officialClientEnvironment(environment),
   }
 }
 
@@ -215,7 +270,7 @@ export function resolveClientBuildEnvironment(
   return {
     DSH_CLIENT_COMMIT_HASH: commitHash,
     DSH_CLIENT_VERSION: version,
-    ...(profile === 'official' ? OFFICIAL_CLIENT_BUILD_ENVIRONMENT : {
+    ...(profile === 'official' ? officialClientEnvironment(environment) : {
       DSH_CLIENT_BUILD_PROFILE: 'local',
       ...(environment.DSH_CLIENT_GIT_DIRTY === 'true' ? { DSH_CLIENT_GIT_DIRTY: 'true' } : {}),
     }),

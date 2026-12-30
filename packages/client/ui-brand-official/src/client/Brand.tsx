@@ -1,6 +1,8 @@
 /** Parallax brand occupants: the sidebar mark and wordmark, the hero mark, and the blank-home backdrop. */
 import type { ReactNode } from 'react'
 import type { HeroFrameOwnerProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import { SiteBadge } from './SiteBadge.tsx'
+import { clientSiteLogo } from './site.ts'
 import css from './ParallaxHome.module.css'
 
 /** Parallax's filled squircle mark, the same geometry the favicon and app icons use. */
@@ -59,6 +61,32 @@ export function OfficialBrandName({ size = 24, className }: ParallaxBrandNamePro
         letterSpacing="23.5"
       >PARALLAX</text>
     </svg>
+  )
+}
+
+/**
+ * The brand mark seat: the site's assigned LaxinDS logo variant for a build
+ * that carries a deployment site (`DSH_CLIENT_SITE`), else the plain mark.
+ * @param props - requested edge and optional class.
+ * @returns the site logo image or the Parallax mark svg.
+ */
+export function SiteBrandMark({ size = 24, className }: ParallaxBrandMarkProps) {
+  const logo = clientSiteLogo()
+  if (logo === undefined) return <OfficialBrandMark size={size} className={className} />
+  return <img className={className} src={logo} width={size} height={size} alt="" draggable={false} />
+}
+
+/**
+ * The sidebar wordmark followed by the deployment-site badge (site builds only).
+ * @param props - requested height and optional class for the wordmark.
+ * @returns the wordmark and, on a site build, its host badge.
+ */
+export function ParallaxBrandName({ size = 24, className }: ParallaxBrandNameProps) {
+  return (
+    <>
+      <OfficialBrandName size={size} className={className} />
+      <SiteBadge />
+    </>
   )
 }
 
