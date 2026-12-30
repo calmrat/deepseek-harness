@@ -225,6 +225,18 @@ describe('repository build steps', () => {
     expect(animatorBuild(root, 'linux', () => { throw new Error('checked') })).toEqual({ build: false })
   })
 
+  it('skips the animator without probing when DSH_SKIP_CUA_ANIMATOR_BUILD=1, and rejects any other value', () => {
+    const skipped = animatorBuild(root, 'darwin', () => { throw new Error('checked') }, { DSH_SKIP_CUA_ANIMATOR_BUILD: '1' })
+    expect(skipped).toEqual({
+      build: false,
+      notice: 'build: skipping the Computer Use animator (DSH_SKIP_CUA_ANIMATOR_BUILD=1)',
+    })
+    expect(animatorBuild(root, 'win32', () => { throw new Error('checked') }, { DSH_SKIP_CUA_ANIMATOR_BUILD: '1' })).toEqual(skipped)
+    expect(animatorBuild(root, 'linux', () => { throw new Error('checked') }, { DSH_SKIP_CUA_ANIMATOR_BUILD: '1' })).toEqual({ build: false })
+    expect(() => animatorBuild(root, 'darwin', () => ({ status: 0, stderr: '' }), { DSH_SKIP_CUA_ANIMATOR_BUILD: 'yes' }))
+      .toThrow('build: DSH_SKIP_CUA_ANIMATOR_BUILD must be 1 or unset')
+  })
+
   it('checks both aggregate programs without artifact predecessors', () => {
     const gates = buildGates(root, 'check', compiler)
     expect(graph(gates)).toEqual({ 'host-check': [], 'client-check': [] })

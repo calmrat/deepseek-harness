@@ -126,19 +126,28 @@ export interface AnimatorToolchainCheck {
  * Decide whether an artifact build compiles the Computer Use animator. The animator exists for macOS and Windows.
  * There, a machine with the animator's toolchain builds it, and a compilation failure fails the build; a machine
  * without that toolchain skips it, so that a build does not require the Swift toolchain or the .NET SDK.
+ * `DSH_SKIP_CUA_ANIMATOR_BUILD=1` opts out explicitly, without probing the toolchain.
  * @param root - Repository root.
  * @param platform - Platform this build runs on.
  * @param check - Runs the animator build script with `--check-toolchain`: status 0 when the toolchain is installed,
  *   status 2 with the missing toolchain named on standard error when it is not.
- * @returns Whether to add the animator step, with the warning to print when the toolchain is not installed.
- * @throws If the check ends with any other status.
+ * @param env - Environment of this process; `DSH_SKIP_CUA_ANIMATOR_BUILD` opts out of the animator.
+ * @returns Whether to add the animator step, with the warning to print when the toolchain is not installed, or the
+ *   notice to print when the environment opts out.
+ * @throws If the check ends with any other status, or the opt-out is neither `1` nor unset.
  */
 export function animatorBuild(
   root: string,
   platform: NodeJS.Platform,
   check: (script: string) => AnimatorToolchainCheck = script => spawnSync(process.execPath, [script, '--check-toolchain'], { encoding: 'utf8' }),
-): { readonly build: boolean; readonly warning?: string } {
+  env: NodeJS.ProcessEnv = process.env,
+): { readonly build: boolean; readonly warning?: string; readonly notice?: string } {
+  const skip = env.DSH_SKIP_CUA_ANIMATOR_BUILD
+  if (skip !== undefined && skip !== '1') throw new Error('build: DSH_SKIP_CUA_ANIMATOR_BUILD must be 1 or unset')
   if (platform !== 'darwin' && platform !== 'win32') return { build: false }
+  if (skip === '1') {
+    return { build: false, notice: 'build: skipping the Computer Use animator (DSH_SKIP_CUA_ANIMATOR_BUILD=1)' }
+  }
   const { status, stderr } = check(resolve(root, ANIMATOR_PACKAGE, 'native/build.mjs'))
   if (status === 0) return { build: true }
   if (status !== 2) throw new Error(`build: the Computer Use animator toolchain check failed (${String(status)}): ${stderr.trim()}`)
@@ -300,6 +309,7 @@ async function main(): Promise<number> {
   const environment = environmentOverlay(process.env, clientBuildProcessEnvironment(process.env, clientEnvironment))
   rmSync(resolve(root, CLIENT_BUILD_RECORD_PATH), { force: true })
   const animator = animatorBuild(root, process.platform)
+  if (animator.notice !== undefined) console.log(animator.notice)
   if (animator.warning !== undefined) console.warn(animator.warning)
   const gates = buildGates(root, scope, compiler, environment, serial, animator.build)
   const exitCode = await runAggregate(name, gates, workers(gates))
