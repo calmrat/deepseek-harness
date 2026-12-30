@@ -7,14 +7,15 @@ import { ICON_SYMBOLS } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ThemeSettings } from '@deepseek-ai/dsh-client-ui-theme/client'
 import { ThemeRuntime } from '@deepseek-ai/dsh-client-ui-theme/client'
 import { installIconSprite } from '../src/client/icon-sprite.ts'
+import { SITE_ICON_SETS } from '../src/client/site-icons.generated.ts'
 
 const SEARCH = 'dsw-icon-search-outline-regular'
 const TWO_TONE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" class="x"><circle cx="8" cy="8" r="6" fill="var(--dsw-alias-link)"/><path d="M4 8h8" stroke="currentColor"/></svg>'
 
-async function mount() {
+async function mount(siteIcons?: Parameters<typeof installIconSprite>[2]) {
   const ctx = new Context()
   const theme = new ThemeRuntime(ctx, stubConfigForm<ThemeSettings>().scope)
-  const fiber = ctx.use({ apply(scope) { installIconSprite(scope, theme.getTheme().active.icons) } })
+  const fiber = ctx.use({ apply(scope) { installIconSprite(scope, theme.getTheme().active.icons, siteIcons) } })
   await fiber.await()
   const sprite = (): SVGSVGElement | null => document.querySelector('svg[data-dsh-icon-sprite]')
   const symbol = (id: string): Element | null => sprite()?.querySelector(`symbol[id="${id}"]`) ?? null
@@ -89,6 +90,24 @@ describe('icon sprite', () => {
     theme.setTheme('grad')
     expect(symbol(SEARCH)?.querySelector('linearGradient')?.id).toBe(`${SEARCH}-g`)
     await fiber.dispose()
+  })
+
+  it('lays the declared site icon set under explicit theme replacements', async () => {
+    const siteIcons = SITE_ICON_SETS.laxinds!
+    const siteSearch = siteIcons[SEARCH]!
+    const { theme, fiber, symbol } = await mount(siteIcons)
+    expect(symbol(SEARCH)?.getAttribute('viewBox')).toBe('0 0 24 24')
+    expect(symbol(SEARCH)?.getAttribute('stroke-width')).toBe('1.5')
+    expect(symbol('dsw-icon-settings-outline-medium')?.getAttribute('stroke-width')).toBe('1.8')
+    const dispose = theme.register({ id: 'skin', colorScheme: 'dark', tokens: {}, icons: { [SEARCH]: TWO_TONE } })
+    theme.setTheme('skin')
+    expect(symbol(SEARCH)?.querySelector('circle')).not.toBeNull()
+    theme.setTheme('light')
+    expect(symbol(SEARCH)?.getAttribute('viewBox')).toBe('0 0 24 24')
+    expect(symbol(SEARCH)?.querySelector('circle')).toBeNull()
+    dispose()
+    await fiber.dispose()
+    expect(siteSearch).toContain('viewBox="0 0 24 24"')
   })
 
   it('keeps every default root presentation attribute on its symbol', async () => {

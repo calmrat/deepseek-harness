@@ -4,23 +4,8 @@
    laptop, devhetz remote. The blocks below paint the host accent ramp, the
    dark surfaces on the host background and the dense site-badge tokens the
    brand occupant reads; a neutral build (no attribute) keeps Parallax blue. */
-html[data-dsh-site='devlocal'] {
-  --dsh-site-accent: #39c5cf;
-  --dsh-site-accent-strong: color-mix(in srgb, var(--dsh-site-accent) 56%, #fff);
-  --dsh-site-ink: #e9fdff;
-  --dsh-site-background: #06181a;
-  --dsh-site-surface: #0b2428;
-}
-
-html[data-dsh-site='devhetz'] {
-  --dsh-site-accent: #bc8cff;
-  --dsh-site-accent-strong: color-mix(in srgb, var(--dsh-site-accent) 56%, #fff);
-  --dsh-site-ink: #f4edff;
-  --dsh-site-background: #0f0b1e;
-  --dsh-site-surface: #161029;
-}
-
 html[data-dsh-site] {
+  --dsh-site-accent-strong: color-mix(in srgb, var(--dsh-site-accent) 56%, #fff);
   --dsh-site-texture:
     linear-gradient(180deg, color-mix(in srgb, var(--dsh-site-accent) 22%, transparent), transparent 70%),
     repeating-linear-gradient(135deg, color-mix(in srgb, var(--dsh-site-accent) 14%, transparent) 0 1px, transparent 1px 5px);

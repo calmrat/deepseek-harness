@@ -21,6 +21,7 @@ import { FontSettingsGroup } from './FontSettingsGroup.tsx'
 import { createAppearanceRowStore, createFontRowStore } from './settings-store.ts'
 import { ICON_SYMBOLS, type IconSymbolId } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { installIconSprite, type IconReplacements } from './icon-sprite.ts'
+import { siteIconReplacements } from './site-icons.ts'
 import { installThemeStyles } from './styles.ts'
 import { en, ja, es, fr, de, ru, pt, zh, type ThemeKey } from './locales.ts'
 import {
@@ -629,7 +630,7 @@ export function apply(ctx: ClientContext): void {
     },
   } satisfies RootStandardSourceContribution)
   ctx.provide('theme', theme)
-  installIconSprite(ctx, theme.getTheme().active.icons)
+  installIconSprite(ctx, theme.getTheme().active.icons, siteIconReplacements())
 
   const store = createAppearanceRowStore()
   let bound: BoundActions<typeof store> | undefined

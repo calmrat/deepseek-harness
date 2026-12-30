@@ -23,12 +23,18 @@ function toSymbol(id: string, markup: string): SVGSymbolElement {
 }
 
 /**
- * Mount the sprite and keep each symbol on the active theme's replacement or
- * the ui-primitives default; plugin disposal removes the sprite.
+ * Mount the sprite and keep each symbol on the active theme's replacement,
+ * then the declared site icon set, then the ui-primitives default; plugin
+ * disposal removes the sprite.
  * @param ctx - owning plugin context; `theme/change` snapshots drive updates.
  * @param icons - replacements of the theme active at install time.
+ * @param siteIcons - replacements of the build site's declared icon set.
  */
-export function installIconSprite(ctx: Context, icons: IconReplacements | undefined): void {
+export function installIconSprite(
+  ctx: Context,
+  icons: IconReplacements | undefined,
+  siteIcons?: IconReplacements,
+): void {
   if (typeof document === 'undefined') return
   const sprite = document.createElementNS(SVG_NS, 'svg')
   sprite.setAttribute('aria-hidden', 'true')
@@ -38,7 +44,7 @@ export function installIconSprite(ctx: Context, icons: IconReplacements | undefi
   const markups = new Map<string, string>()
   const apply = (replacements: IconReplacements = {}): void => {
     for (const [id, fallback] of Object.entries(ICON_SYMBOLS) as [IconSymbolId, string][]) {
-      const markup = replacements[id] ?? fallback
+      const markup = replacements[id] ?? siteIcons?.[id] ?? fallback
       if (markups.get(id) === markup) continue
       const symbol = toSymbol(id, markup)
       const previous = rendered.get(id)
