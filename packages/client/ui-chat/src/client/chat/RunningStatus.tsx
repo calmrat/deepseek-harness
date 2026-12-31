@@ -1,8 +1,7 @@
-/** Running Turn clock isolated from the transcript's render cycle. */
-import { memo, useEffect, useState } from 'react'
+/** Running Turn indicator isolated from the transcript's render cycle. */
+import { memo } from 'react'
 import { TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
-import { formatRunDuration, LIVE_RUN_CLOCK_INTERVAL_MS } from './message-chrome.ts'
 import { RunningWhaleTail } from './RunningWhaleTail.tsx'
 import a11yCss from './accessibility.module.css'
 import css from './ChatView.module.css'
@@ -17,22 +16,16 @@ interface RunningStatusProps {
 }
 
 /**
- * Show live elapsed time after the current Turn's content without announcing ticks.
+ * Show a stable running indicator after the current Turn's content.
+ * No elapsed-time counter — the whale tail animation is the live signal.
  * @param props - Current Turn start time, pause state, and localized copy.
  * @returns the blue running indicator; mount while the Session is running, or holding its slot hidden until the
  * Turn's actions row replaces it.
  */
-export const RunningStatus = memo(function RunningStatus({ startTime, paused, holding = false, t }: RunningStatusProps) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    if (startTime === undefined || paused || holding) return
-    setNow(Date.now())
-    const timer = setInterval(() => { setNow(Date.now()) }, LIVE_RUN_CLOCK_INTERVAL_MS)
-    return () => { clearInterval(timer) }
-  }, [startTime, paused, holding])
-  const label = startTime === undefined ? t('chat.deepDiving') : t('chat.deepDivingFor', {
-    duration: formatRunDuration(Math.max(1000, now - startTime), t).map(part => part.text).join(''),
-  })
+export const RunningStatus = memo(function RunningStatus(
+  { startTime: _startTime, paused: _paused, holding = false, t }: RunningStatusProps,
+) {
+  const label = t('chat.deepDiving')
   return (
     <div className={css.running} data-chat-running data-holding={holding ? '' : undefined} aria-hidden={holding || undefined}>
       {holding ? null : (
