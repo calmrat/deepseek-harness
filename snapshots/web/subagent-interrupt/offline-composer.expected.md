@@ -19,7 +19,7 @@
 - button "Context injection time-context"
 - paragraph: partial
 - status: Deep diving
-- text: Deep diving for {{duration}} ···
+- text: Deep diving
 - list:
   - listitem:
     - text: Keep working until I stop you again.

@@ -30,7 +30,7 @@
 - button "Copy"
 - paragraph: partial
 - status: Deep diving
-- text: Deep diving for {{duration}} ···
+- text: Deep diving
 - button "3 queued messages" [expanded]
 - list:
   - listitem:

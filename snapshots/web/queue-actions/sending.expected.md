@@ -15,7 +15,7 @@
 - button "Context injection time-context"
 - paragraph: partial
 - status: Deep diving
-- text: Deep diving for {{duration}} ···
+- text: Deep diving
 - textbox "Message or run a task, / commands, @ files or sessions":
   - paragraph: Queue item to remove
 - button "Add files or run commands"
