@@ -9,9 +9,6 @@ export type ClockTranslate = Translate<'clock.md' | 'clock.ymd'>
 export type RunDurationTranslate =
   Translate<'duration.secondUnit' | 'duration.minuteUnit' | 'duration.hourUnit'>
 
-/** Refresh interval for whole-second live run clocks. */
-export const LIVE_RUN_CLOCK_INTERVAL_MS = 1000
-
 function pad2(n: number): string {
   return String(n).padStart(2, '0')
 }
@@ -45,7 +42,7 @@ export interface RunDurationPart {
 }
 
 /**
- * Build elapsed-time fragments for both live and completed Turn labels.
+ * Build elapsed-time fragments for completed Turn labels.
  * @param ms - elapsed milliseconds; negatives clamp to zero and fractions floor.
  * @param t - translate seat supplying units and their trailing spacing.
  * @returns numbers and localized units in display order, without leading zeros;

@@ -2214,7 +2214,7 @@ describe('ChatView', () => {
     expect(writeText).toHaveBeenCalledWith('interrupt now')
     expect(within(pendingBubble as HTMLElement).queryByRole('button', { name: '在新对话中分支' })).toBeNull()
     expect(turnProcessControl(view.container)).toBeNull()
-    expect(runningContent(view.container)?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
+    expect(runningContent(view.container)?.textContent).toBe('深度求索中')
     // The status stays on the running Turn's tail; the steering waiting for the next Step follows it.
     expect(view.getByRole('status').compareDocumentPosition(view.getByText('interrupt now'))
       & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
@@ -3237,7 +3237,7 @@ describe('ChatView', () => {
     const view = render(<h.ChatView {...h.props} />)
     expect(renderedFlowKinds(view.container)).toEqual(['user', 'turn-process', 'context'])
     expect(turnProcessControl(view.container)).toBeNull()
-    expect(runningContent(view.container)?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
+    expect(runningContent(view.container)?.textContent).toBe('深度求索中')
     expect(view.container.querySelector('[data-chat-flow-kind="system-prompt"]')).toBeNull()
 
     act(() => {
@@ -3384,7 +3384,7 @@ describe('ChatView', () => {
     })
     const view = render(<h.ChatView {...h.props} />)
     expect(turnProcessControl(view.container)).toBeNull()
-    expect(runningContent(view.container)?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
+    expect(runningContent(view.container)?.textContent).toBe('深度求索中')
     const processRow = view.getByText('inspect').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
     expect(processRow.getAttribute('hidden')).toBeNull()
 
@@ -4298,7 +4298,7 @@ describe('ChatView', () => {
     expect(h.toolOwners[0]?.block).toMatchObject({ callId: 'r1', argsRaw: '{"command":"cmd-r1"}' })
     expect(view.getByRole('status').textContent).toBe('深度求索中')
     expect(turnProcessControl(view.container)).toBeNull()
-    expect(runningContent(view.container)?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
+    expect(runningContent(view.container)?.textContent).toBe('深度求索中')
   }))
 
   it('keeps the Tool renderer mounted when a running call settles into log order', () => {
@@ -4348,19 +4348,23 @@ describe('ChatView', () => {
     expect(unmounted).not.toHaveBeenCalled()
   })
 
-  it('the running clock uses turn/start, ignores steering, and stays out of the live region', withClock(126_000, () => {
-    const startTime = 1_000
+  it('the running label stays the same over time, steering and a lost connection', withClock(126_000, () => {
     const trigger = { ...userInTurn(1, 'go', 1), time: 120_000 }
     const h = makeHarness(
-      { nodes: [trigger], turnTimings: new Map([[1, { startTime }]]) },
+      { nodes: [trigger], turnTimings: new Map([[1, { startTime: 1_000 }]]) },
       { running: true },
     )
     const view = render(<h.ChatView {...h.props} />)
     const status = view.getByRole('status')
     const content = runningContent(view.container)!
-    expect(content.textContent).toMatch(/^深度求索中，用时 \d+分\d+秒 ···$/)
+    const expectUnchanged = () => {
+      expect(runningContent(view.container)).toBe(content)
+      expect(content.textContent).toBe('深度求索中')
+      expect(view.getByRole('status')).toBe(status)
+      expect(status.textContent).toBe('深度求索中')
+    }
+    expectUnchanged()
     expect(turnProcessControl(view.container)).toBeNull()
-    expect(status.textContent).toBe('深度求索中')
     expect(status.getAttribute('aria-live')).toBe('polite')
     expect(status.getAttribute('aria-atomic')).toBe('true')
     expect(content.closest('[aria-live]')).toBeNull()
@@ -4372,64 +4376,19 @@ describe('ChatView', () => {
         role: 'user', source: { kind: 'user' },
       }] }) })
     })
-    expect(content.textContent).toMatch(/^深度求索中，用时 \d+分\d+秒 ···$/)
-    const beforeTick = content.textContent
-    act(() => { vi.advanceTimersByTime(2_000) })
-    expect(content.textContent).toMatch(/^深度求索中，用时 \d+分\d+秒 ···$/)
-    expect(content.textContent).not.toBe(beforeTick)
-    expect(view.getByRole('status')).toBe(status)
-    expect(status.textContent).toBe('深度求索中')
+    expectUnchanged()
+    act(() => { vi.advanceTimersByTime(3_600_000) })
+    expectUnchanged()
     act(() => {
       h.setSession({ inbox: EMPTY_INBOX_DISPLAY })
       h.setChat({ nodes: [trigger, { ...steering(2, 'also', 1), time: 128_000 }] })
     })
-    expect(runningContent(view.container)).toBe(content)
-    expect(content.textContent).toMatch(/^深度求索中，用时 \d+分\d+秒 ···$/)
+    expectUnchanged()
     expect(view.getByText('also').closest('[data-pending-steering]')).toBeNull()
-    act(() => { vi.advanceTimersByTime(1_000) })
-    expect(content.textContent).toMatch(/^深度求索中，用时 \d+分\d+秒 ···$/)
-    expect(status.textContent).toBe('深度求索中')
-    view.unmount()
-    expect(vi.getTimerCount()).toBe(0)
-  }))
-
-  it('the running clock freezes while the connection is recovering', withClock(10_000, () => {
-    const h = makeHarness(
-      { nodes: [{ ...userInTurn(1, 'go', 1), time: 2_000 }], turnTimings: new Map([[1, { startTime: 1_000 }]]) },
-      { running: true },
-    )
-    const view = render(<h.ChatView {...h.props} />)
-    const content = runningContent(view.container)!
-    expect(content.textContent).toBe('深度求索中，用时 9秒 ···')
-    act(() => { h.setConnection('connecting') })
-    act(() => { vi.advanceTimersByTime(5_000) })
-    expect(content.textContent).toBe('深度求索中，用时 9秒 ···')
-    act(() => { h.setConnection('disconnected') })
-    act(() => { vi.advanceTimersByTime(5_000) })
-    expect(content.textContent).toBe('深度求索中，用时 9秒 ···')
-    act(() => { h.setConnection('connected') })
-    expect(content.textContent).toBe('深度求索中，用时 19秒 ···')
-  }))
-
-  it('the running clock reads hours once the turn passes an hour', withClock(3_600_000, () => {
-    const startTime = 1_000
-    const trigger = { ...userInTurn(1, 'go', 1), time: startTime + 1 }
-    const h = makeHarness(
-      { nodes: [trigger], turnTimings: new Map([[1, { startTime }]]) },
-      { running: true },
-    )
-    const view = render(<h.ChatView {...h.props} />)
-    const content = runningContent(view.container)!
-    expect(content.textContent).toMatch(/^深度求索中，用时 \d+分\d+秒 ···$/)
-    act(() => { vi.advanceTimersByTime(1_000) })
-    expect(content.textContent).toMatch(/^深度求索中，用时 \d+小时\d+分\d+秒 ···$/)
-    const hourlyText = content.textContent
-    act(() => { vi.advanceTimersByTime(303_000) })
-    expect(content.textContent).toMatch(/^深度求索中，用时 \d+小时\d+分\d+秒 ···$/)
-    expect(content.textContent).not.toBe(hourlyText)
-    expect(view.getByRole('status').textContent).toBe('深度求索中')
-    view.unmount()
-    expect(vi.getTimerCount()).toBe(0)
+    for (const state of ['connecting', 'disconnected', 'connected'] as const) {
+      act(() => { h.setConnection(state) })
+      expectUnchanged()
+    }
   }))
 
   it('hands each ordered root call to the keyed business-node slot', () => {

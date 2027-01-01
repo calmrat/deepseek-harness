@@ -54,20 +54,13 @@ function isLocalSubmission(item: PendingInput): item is PendingSubmission {
 /** Render the flow without adding a DOM parent or changing keyed row positions. */
 export const ChatFlow = memo(function ChatFlow({
   entries, admittingInputs, pendingInputs, lastInputTurn, deferCollapse,
-  useSession, useChat, useChatNode, useChatNodeBottom, useChatNodeProcess, useChatGroup, usePresentation, useConnectionState,
+  useSession, useChat, useChatNode, useChatNodeBottom, useChatNodeProcess, useChatGroup, usePresentation,
   useStore, actions, renderSlot, renderFactorySlot, t, useGroupAction, useGroupHeaderAction,
   cwd, openFile, inspectCall, inspectRequest, forkAt, loadImage,
 }: ChatFlowSlotProps) {
   const nodeStore = useChat(snapshot => snapshot.nodes)
   const running = useSession(snapshot => snapshot.running)
-  const disconnected = useConnectionState(state => state === 'disconnected' || state === 'connecting')
   const latestTurnAnchor = useChat(snapshot => snapshot.navigation.items().at(-1)?.anchorKey)
-  const runningStartTime = useChatNode(latestTurnAnchor ?? '', (node) => {
-    const location = node?.location
-    return location?.kind === 'turn' || location?.kind === 'step'
-      ? location.turn.status === 'open' ? location.turn.start?.time : undefined
-      : undefined
-  })
   const latestTurnOpen = useChatNode(latestTurnAnchor ?? '', (node) => {
     const location = node?.location
     return (location?.kind === 'turn' || location?.kind === 'step') && location.turn.status === 'open'
@@ -134,8 +127,7 @@ export const ChatFlow = memo(function ChatFlow({
   return showStatus
     ? [
       ...rows, ...admittingRows,
-      <RunningStatus key="running" startTime={runningStartTime} paused={disconnected}
-        holding={holding} t={t} />,
+      <RunningStatus key="running" holding={holding} t={t} />,
       ...pendingRows,
     ]
     : [...rows, ...admittingRows, ...pendingRows]
